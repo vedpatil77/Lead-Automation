@@ -1,0 +1,17 @@
+{
+  "name": "Lead Automation",
+  "nodes": [
+    {"parameters":{"pollTimes":{"item":[{"mode":"everyMinute"}]},"documentId":{"__rl":true,"value":"YOUR_GOOGLE_SHEET_ID","mode":"id"},"sheetName":{"__rl":true,"value":"Form responses 1","mode":"name"},"event":"rowAdded","options":{}},"type":"n8n-nodes-base.googleSheetsTrigger","typeVersion":1,"position":[0,0],"name":"New Lead"},
+    {"parameters":{"modelId":{"__rl":true,"value":"models/gemini-3.5-flash","mode":"list","cachedResultName":"Gemini 3.5 Flash"},"messages":{"values":[{"content":"=You are a friendly sales assistant at a company called [Your Company Name].\nA new lead just filled out our form.\n\nName: {{ $json['Full Name'] }}\nInterest: {{ $json['Service you are interested in'] }}\nMessage: {{ $json['Message'] }}\n\nWrite a short, warm, personalised email reply in under 100 words.\nMention their interest and their message. End by saying our team will contact them within 24 hours.\nSign off as \"Team Anantams Digital\".\nReturn only the email body, no subject line."}]},"builtInTools":{},"options":{}},"type":"@n8n/n8n-nodes-langchain.googleGemini","typeVersion":1.2,"position":[224,0],"name":"Write reply"},
+    {"parameters":{"sendTo":"={{ $('New Lead').item.json['Email Address'] }}","subject":"=Thanks for your enquiry {{ $('New Lead').item.json['Full Name'] }}","emailType":"text","message":"={{ $json.content.parts[0].text }}","options":{"appendAttribution":false}},"type":"n8n-nodes-base.gmail","typeVersion":2.2,"position":[592,0],"name":"Send Email"},
+    {"parameters":{"modelId":{"__rl":true,"value":"models/gemini-3.5-flash","mode":"list","cachedResultName":"Gemini 3.5 Flash"},"messages":{"values":[{"content":"=Classify this sales lead as HOT, WARM, or COLD.\n\nHOT = mentions a budget, urgency, a deadline, or asks for a quote or call.\nWARM = interested but still exploring or asking general questions.\nCOLD = vague, just browsing, or looks like spam.\n\nName: {{ $('New Lead').item.json['Full Name'] }}\nInterest: {{ $('New Lead').item.json['Service Interested In'] }}\nMessage: {{ $('New Lead').item.json['Message'] }}\n\nReply with only one word: HOT, WARM, or COLD."}]},"builtInTools":{},"options":{}},"type":"@n8n/n8n-nodes-langchain.googleGemini","typeVersion":1.2,"position":[816,0],"name":"Score Lead"},
+    {"parameters":{"operation":"update","documentId":{"__rl":true,"value":"YOUR_GOOGLE_SHEET_ID","mode":"id"},"sheetName":{"__rl":true,"value":"Form responses 1","mode":"name"},"columns":{"mappingMode":"defineBelow","value":{"AI Response":"={{ $('Write reply').item.json.content.parts[0].text }}","Status":"Sent","Sent At":"={{ $now }}","Timestamp":"={{ $('New Lead').item.json.Timestamp }}","Lead Score":"={{ $json.content.parts[0].text }}"},"matchingColumns":["Timestamp"],"schema":[],"attemptToConvertTypes":false,"convertFieldsToString":false},"options":{}},"type":"n8n-nodes-base.googleSheets","typeVersion":4.7,"position":[1200,0],"name":"Log to Sheet"}
+  ],
+  "connections": {
+    "New Lead":{"main":[[{"node":"Write reply","type":"main","index":0}]]},
+    "Write reply":{"main":[[{"node":"Send Email","type":"main","index":0}]]},
+    "Send Email":{"main":[[{"node":"Score Lead","type":"main","index":0}]]},
+    "Score Lead":{"main":[[{"node":"Log to Sheet","type":"main","index":0}]]}
+  },
+  "settings": {"executionOrder": "v1"}
+}

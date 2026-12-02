@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lead Automation Dashboard</title>
+<style>
+:root{--bg:#f4f6f8;--surface:#fff;--ink:#14232e;--muted:#5d6d7a;--line:#dde3e8;--hot:#c8374b;--warm:#d9922b;--cold:#5f7d95;--accent:#0f5c6e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e171e;--surface:#16222b;--ink:#e6edf2;--muted:#93a4b1;--line:#263642;--hot:#ef6477;--warm:#eeb15a;--cold:#8fb0c8;--accent:#4fb3c9}}
+:root[data-theme="dark"]{--bg:#0e171e;--surface:#16222b;--ink:#e6edf2;--muted:#93a4b1;--line:#263642;--hot:#ef6477;--warm:#eeb15a;--cold:#8fb0c8;--accent:#4fb3c9}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;padding:0 20px 48px}
+main{max-width:1040px;margin:0 auto}
+header{padding:40px 0 24px;border-bottom:1px solid var(--line)}
+h1{font-size:clamp(1.7rem,4vw,2.4rem);margin:0 0 6px;letter-spacing:-.02em}
+header p{margin:0;color:var(--muted);max-width:60ch}
+.note{display:inline-block;margin-top:14px;padding:4px 10px;border:1px dashed var(--muted);border-radius:6px;font-size:.85rem;color:var(--muted)}
+h2{font-size:1.05rem;margin:32px 0 12px}
+.flow{display:flex;gap:0;overflow-x:auto;padding-bottom:6px}
+.step{flex:1 0 150px;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-right:none}
+.step:first-child{border-radius:10px 0 0 10px}
+.step:last-child{border-right:1px solid var(--line);border-radius:0 10px 10px 0}
+.step b{display:block;font-size:.95rem}
+.step span{font-size:.82rem;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.kpi strong{display:block;font-size:1.9rem;line-height:1.1}
+.kpi span{color:var(--muted);font-size:.85rem}
+.bar{display:flex;height:34px;border-radius:8px;overflow:hidden;background:var(--line)}
+.bar div{display:flex;align-items:center;padding-left:10px;color:#fff;font-size:.85rem;font-weight:600;min-width:0;white-space:nowrap}
+.legend{display:flex;gap:18px;margin-top:8px;font-size:.85rem;color:var(--muted);flex-wrap:wrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:.82rem}
+tr:last-child td{border-bottom:none}
+.pill{padding:2px 10px;border-radius:99px;font-size:.8rem;font-weight:600;color:#fff}
+.HOT{background:var(--hot)}.WARM{background:var(--warm)}.COLD{background:var(--cold)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Lead Automation Dashboard</h1>
+  <p>Every form submission gets a personalised reply, an AI lead score and a logged record.</p>
+  <span class="note">Sample data for demonstration</span>
+</header>
+
+<h2>How a lead moves through the workflow</h2>
+<div class="flow">
+  <div class="step"><b>New Lead</b><span>Sheet row detected</span></div>
+  <div class="step"><b>Write reply</b><span>Gemini drafts email</span></div>
+  <div class="step"><b>Send Email</b><span>Gmail delivers it</span></div>
+  <div class="step"><b>Score Lead</b><span>HOT, WARM or COLD</span></div>
+  <div class="step"><b>Log to Sheet</b><span>Row updated</span></div>
+</div>
+
+<h2>Summary</h2>
+<div class="kpis" id="kpis"></div>
+
+<h2>Lead score split</h2>
+<div class="bar" id="bar" role="img" aria-label="Lead score split"></div>
+<div class="legend" id="legend"></div>
+
+<h2>Recent leads</h2>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Name</th><th>Service</th><th>Score</th><th>Status</th><th>Sent at</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+</div>
+</main>
+<script>
+var leads=[
+ {n:"Aarav Mehta",s:"Web development",c:"HOT",t:"02 Dec, 10:42"},
+ {n:"Priya Shah",s:"SEO",c:"WARM",t:"02 Dec, 09:15"},
+ {n:"Rohan Patel",s:"Social media",c:"WARM",t:"01 Dec, 18:03"},
+ {n:"Test User",s:"Not sure",c:"COLD",t:"01 Dec, 14:27"},
+ {n:"Neha Joshi",s:"Branding",c:"HOT",t:"01 Dec, 11:50"},
+ {n:"Karan Desai",s:"Web development",c:"WARM",t:"30 Nov, 16:34"}
+];
+var colors={HOT:"var(--hot)",WARM:"var(--warm)",COLD:"var(--cold)"};
+var count={HOT:0,WARM:0,COLD:0};
+leads.forEach(function(l){count[l.c]++});
+var total=leads.length;
+function el(id){return document.getElementById(id)}
+el("kpis").innerHTML=[["Leads handled",total],["Emails sent",total],["Hot leads",count.HOT],["Reply time","< 1 min"]]
+ .map(function(k){return '<div class="kpi"><strong>'+k[1]+'</strong><span>'+k[0]+'</span></div>'}).join("");
+["HOT","WARM","COLD"].forEach(function(k){
+ var pct=Math.round(count[k]/total*100);
+ el("bar").insertAdjacentHTML("beforeend",'<div style="width:'+pct+'%;background:'+colors[k]+'">'+(pct>=15?k+" "+pct+"%":"")+'</div>');
+ el("legend").insertAdjacentHTML("beforeend",'<span><i class="dot" style="background:'+colors[k]+'"></i>'+k+": "+count[k]+'</span>');
+});
+el("rows").innerHTML=leads.map(function(l){
+ return "<tr><td>"+l.n+"</td><td>"+l.s+'</td><td><span class="pill '+l.c+'">'+l.c+"</span></td><td>Sent</td><td>"+l.t+"</td></tr>";
+}).join("");
+</script>
+</body>
+</html>
